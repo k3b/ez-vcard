@@ -124,12 +124,12 @@ public class DateOrTimePropertyScribeTest {
 		sensei.assertWriteText(withDate).versions(V3_0).run(dateExtendedStr);
 		sensei.assertWriteText(withDateTime).versions(V2_1, V4_0).run(dateTimeStr);
 		sensei.assertWriteText(withDateTime).versions(V3_0).run(dateTimeExtendedStr);
-		sensei.assertWriteText(withPartialDate).versions(V2_1, V3_0).run("");
-		sensei.assertWriteText(withPartialDate).versions(V4_0).run(partialDate.toISO8601(false));
-		sensei.assertWriteText(withPartialTime).versions(V2_1, V3_0).run("");
-		sensei.assertWriteText(withPartialTime).versions(V4_0).run(partialTime.toISO8601(false));
-		sensei.assertWriteText(withPartialDateTime).versions(V2_1, V3_0).run("");
-		sensei.assertWriteText(withPartialDateTime).versions(V4_0).run(partialDateTime.toISO8601(false));
+		sensei.assertWriteText(withPartialDate).versions(V2_1, V4_0).run(partialDate.toISO8601(false));
+		sensei.assertWriteText(withPartialDate).versions(V3_0).run(partialDate.toISO8601(true));
+		sensei.assertWriteText(withPartialTime).versions(V2_1, V4_0).run(partialTime.toISO8601(false));
+		sensei.assertWriteText(withPartialTime).versions(V3_0).run(partialTime.toISO8601(true));
+		sensei.assertWriteText(withPartialDateTime).versions(V2_1, V4_0).run(partialDateTime.toISO8601(false));
+		sensei.assertWriteText(withPartialDateTime).versions(V3_0).run(partialDateTime.toISO8601(true));
 		sensei.assertWriteText(withText).versions(V2_1, V3_0).run("");
 		sensei.assertWriteText(withText).versions(V4_0).run(textEscaped);
 		sensei.assertWriteText(empty).run("");
@@ -161,12 +161,9 @@ public class DateOrTimePropertyScribeTest {
 	public void parseText() {
 		sensei.assertParseText(dateExtendedStr).run(withDate);
 		sensei.assertParseText(dateTimeExtendedStr).run(withDateTime);
-		sensei.assertParseText(partialDate.toISO8601(false)).versions(V2_1, V3_0).cannotParse(5);
-		sensei.assertParseText(partialDate.toISO8601(false)).versions(V4_0).run(withPartialDate);
-		sensei.assertParseText(partialTime.toISO8601(false)).versions(V2_1, V3_0).cannotParse(5);
-		sensei.assertParseText(partialTime.toISO8601(false)).versions(V4_0).run(withPartialTime);
-		sensei.assertParseText(partialDateTime.toISO8601(false)).versions(V2_1, V3_0).cannotParse(5);
-		sensei.assertParseText(partialDateTime.toISO8601(false)).versions(V4_0).run(withPartialDateTime);
+		sensei.assertParseText(partialDate.toISO8601(false)).run(withPartialDate);
+		sensei.assertParseText(partialTime.toISO8601(false)).run(withPartialTime);
+		sensei.assertParseText(partialDateTime.toISO8601(false)).run(withPartialDateTime);
 		sensei.assertParseText(text).versions(V2_1, V3_0).cannotParse(5);
 		sensei.assertParseText(text).versions(V4_0).warnings(6).run(hasText(text));
 		sensei.assertParseText(text).versions(V2_1, V3_0).dataType(TEXT).cannotParse(5);

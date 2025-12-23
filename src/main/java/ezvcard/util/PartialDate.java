@@ -77,7 +77,7 @@ public final class PartialDate {
 	private static final int OFFSET_MINUTE = 7;
 
 	//@formatter:off
-	private static final Format dateFormats[] = new Format[] {
+	private static final Format[] dateFormats = new Format[] {
 		new Format("(\\d{4})", YEAR),
 		new Format("(\\d{4})-(\\d{2})", YEAR, MONTH),
 		new Format("(\\d{4})-?(\\d{2})-?(\\d{2})", YEAR, MONTH, DATE),
@@ -90,7 +90,7 @@ public final class PartialDate {
 	private static final String offsetRegex = "(([-+]\\d{1,2}):?(\\d{2})?)?";
 
 	//@formatter:off
-	private static final Format timeFormats[] = new Format[] {
+	private static final Format[] timeFormats = new Format[] {
 		new Format("(\\d{2})" + offsetRegex, HOUR, null, OFFSET_HOUR, OFFSET_MINUTE),
 		new Format("(\\d{2}):?(\\d{2})" + offsetRegex, HOUR, MINUTE, null, OFFSET_HOUR, OFFSET_MINUTE),
 		new Format("(\\d{2}):?(\\d{2}):?(\\d{2})" + offsetRegex, HOUR, MINUTE, SECOND, null, OFFSET_HOUR, OFFSET_MINUTE),
@@ -171,7 +171,7 @@ public final class PartialDate {
 		return parseFormats(value, builder, timeFormats);
 	}
 
-	private static boolean parseFormats(String value, Builder builder, Format formats[]) {
+	private static boolean parseFormats(String value, Builder builder, Format[] formats) {
 		for (Format regex : formats) {
 			if (regex.parse(builder, value)) {
 				return true;
@@ -329,11 +329,24 @@ public final class PartialDate {
 		StringBuilder sb = new StringBuilder(maxPossibleLength);
 		NumberFormat nf = new DecimalFormat("00", DecimalFormatSymbols.getInstance(Locale.ROOT));
 
+		writeDateComponent(sb, nf, extended);
+		writeTimeComponent(sb, nf, extended);
+
+		return sb.toString();
+	}
+
+	private void writeDateComponent(StringBuilder sb, NumberFormat nf, boolean extended) {
+		if (hasYear() && !hasMonth() && hasDate()) {
+			//this is checked for in the builder and should never be thrown here
+			throw new IllegalStateException(Messages.INSTANCE.getExceptionMessage(38));
+		}
+
 		String yearStr = hasYear() ? getYear().toString() : null;
 		String monthStr = hasMonth() ? nf.format(getMonth()) : null;
 		String dateStr = hasDate() ? nf.format(getDate()) : null;
 
 		String dash = extended ? "-" : "";
+
 		if (hasYear() && !hasMonth() && !hasDate()) {
 			sb.append(yearStr);
 		} else if (!hasYear() && hasMonth() && !hasDate()) {
@@ -344,50 +357,51 @@ public final class PartialDate {
 			sb.append(yearStr).append("-").append(monthStr);
 		} else if (!hasYear() && hasMonth() && hasDate()) {
 			sb.append("--").append(monthStr).append(dash).append(dateStr);
-		} else if (hasYear() && !hasMonth() && hasDate()) {
-			//this is checked for in the builder and should never be thrown here
-			throw new IllegalStateException(Messages.INSTANCE.getExceptionMessage(38));
 		} else if (hasYear() && hasMonth() && hasDate()) {
 			sb.append(yearStr).append(dash).append(monthStr).append(dash).append(dateStr);
 		}
+	}
 
-		if (hasTimeComponent()) {
-			sb.append('T');
-
-			String hourStr = hasHour() ? nf.format(getHour()) : null;
-			String minuteStr = hasMinute() ? nf.format(getMinute()) : null;
-			String secondStr = hasSecond() ? nf.format(getSecond()) : null;
-
-			dash = extended ? ":" : "";
-			if (hasHour() && !hasMinute() && !hasSecond()) {
-				sb.append(hourStr);
-			} else if (!hasHour() && hasMinute() && !hasSecond()) {
-				sb.append("-").append(minuteStr);
-			} else if (!hasHour() && !hasMinute() && hasSecond()) {
-				sb.append("--").append(secondStr);
-			} else if (hasHour() && hasMinute() && !hasSecond()) {
-				sb.append(hourStr).append(dash).append(minuteStr);
-			} else if (!hasHour() && hasMinute() && hasSecond()) {
-				sb.append("-").append(minuteStr).append(dash).append(secondStr);
-			} else if (hasHour() && !hasMinute() && hasSecond()) {
-				//this is checked for in the builder and should never be thrown here
-				throw new IllegalStateException(Messages.INSTANCE.getExceptionMessage(39));
-			} else if (hasHour() && hasMinute() && hasSecond()) {
-				sb.append(hourStr).append(dash).append(minuteStr).append(dash).append(secondStr);
-			}
-
-			Integer offsetHour = components[OFFSET_HOUR];
-			if (offsetHour != null) {
-				Integer offsetMinute = components[OFFSET_MINUTE];
-				String offsetHourStr = nf.format(Math.abs(offsetHour));
-				String offsetMinuteStr = nf.format(Math.abs(offsetMinute));
-
-				sb.append((offsetHour < 0 || offsetMinute < 0) ? '-' : '+');
-				sb.append(offsetHourStr).append(dash).append(offsetMinuteStr);
-			}
+	private void writeTimeComponent(StringBuilder sb, NumberFormat nf, boolean extended) {
+		if (!hasTimeComponent()) {
+			return;
 		}
 
-		return sb.toString();
+		if (hasHour() && !hasMinute() && hasSecond()) {
+			//this is checked for in the builder and should never be thrown here
+			throw new IllegalStateException(Messages.INSTANCE.getExceptionMessage(39));
+		}
+
+		sb.append('T');
+
+		String hourStr = hasHour() ? nf.format(getHour()) : null;
+		String minuteStr = hasMinute() ? nf.format(getMinute()) : null;
+		String secondStr = hasSecond() ? nf.format(getSecond()) : null;
+
+		String dash = extended ? ":" : "";
+		if (hasHour() && !hasMinute() && !hasSecond()) {
+			sb.append(hourStr);
+		} else if (!hasHour() && hasMinute() && !hasSecond()) {
+			sb.append("-").append(minuteStr);
+		} else if (!hasHour() && !hasMinute() && hasSecond()) {
+			sb.append("--").append(secondStr);
+		} else if (hasHour() && hasMinute() && !hasSecond()) {
+			sb.append(hourStr).append(dash).append(minuteStr);
+		} else if (!hasHour() && hasMinute() && hasSecond()) {
+			sb.append("-").append(minuteStr).append(dash).append(secondStr);
+		} else if (hasHour() && hasMinute() && hasSecond()) {
+			sb.append(hourStr).append(dash).append(minuteStr).append(dash).append(secondStr);
+		}
+
+		Integer offsetHour = components[OFFSET_HOUR];
+		if (offsetHour != null) {
+			Integer offsetMinute = components[OFFSET_MINUTE];
+			String offsetHourStr = nf.format(Math.abs(offsetHour));
+			String offsetMinuteStr = nf.format(Math.abs(offsetMinute));
+
+			sb.append((offsetHour < 0 || offsetMinute < 0) ? '-' : '+');
+			sb.append(offsetHourStr).append(dash).append(offsetMinuteStr);
+		}
 	}
 
 	@Override
