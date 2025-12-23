@@ -468,11 +468,10 @@ public class XCardDocument {
 	public void write(Writer writer, Map<String, String> outputProperties) throws TransformerException {
 		Transformer transformer;
 		try {
-			transformer = TransformerFactory.newInstance().newTransformer();
-		} catch (TransformerConfigurationException e) {
-			//should never be thrown because we're not doing anything fancy with the configuration
-			throw new RuntimeException(e);
-		} catch (TransformerFactoryConfigurationError e) {
+			TransformerFactory factory = TransformerFactory.newInstance();
+			XmlUtils.applyXXEProtection(factory);
+			transformer = factory.newTransformer();
+		} catch (TransformerConfigurationException | TransformerFactoryConfigurationError e) {
 			//should never be thrown because we're not doing anything fancy with the configuration
 			throw new RuntimeException(e);
 		}
@@ -672,9 +671,7 @@ public class XCardDocument {
 					try {
 						Element propertyElement = marshalProperty(property, vcard);
 						parent.appendChild(propertyElement);
-					} catch (SkipMeException e) {
-						//skip property
-					} catch (EmbeddedVCardException e) {
+					} catch (SkipMeException | EmbeddedVCardException e) {
 						//skip property
 					}
 				}
